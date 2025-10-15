@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Cập nhật đơn hàng #{{ order.order_code }}</h1>
+<div>
+    </div>
+
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="form-group">
+        {{ form.status.label }}
+        {{ form.status(class="form-control") }}
+    </div>
+    <div class="form-group">
+        {{ form.tracking_number.label }}
+        {{ form.tracking_number(class="form-control") }}
+    </div>
+    {{ form.submit(class="btn btn-success") }}
+</form>
+{% endblock %}

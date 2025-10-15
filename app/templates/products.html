@@ -1,0 +1,189 @@
+{% extends "layout.html" %}
+
+{% block title %}All Products - POP MART{% endblock %}
+
+{% block content %}
+<div class="products-section">
+  <div class="container">
+    <!-- Filter & Sort Bar -->
+    <div class="products-filter">
+      <div class="filter-left">
+        <h2 class="section-title">All Products</h2>
+      </div>
+      <div class="filter-right">
+        <select class="sort-select" id="sortSelect">
+          <option value="date-released">Newest First</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+          <option value="stock-high">Stock: High to Low</option>
+          <option value="stock-low">Stock: Low to High</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="products-grid" id="productsGrid">
+      {% for product in products %}
+      <div
+        class="product-card"
+        data-stock="{{ product.stock }}"
+        data-price="{{ product.price }}"
+        data-date-released="{{ product.date_released.isoformat() if product.date_released else '' }}"
+        data-created-at="{{ product.created_at.isoformat() }}"
+        data-product-url="{{ url_for('views.product_detail', product_id=product.id) }}"
+      >
+        <div class="product-image">
+          {% if product.images %}
+            {% set img_path = product.images[0].image_url %}
+            <img
+              src="{{ url_for('static', filename=img_path if img_path.startswith('img/products/') else 'img/products/' ~ img_path) }}"
+              alt="{{ product.name }}"
+            >
+          {% else %}
+            <div class="no-image">
+              <i class="fas fa-image"></i>
+              <span>No Image</span>
+            </div>
+          {% endif %}
+
+          {% if product.stock == 0 %}
+          <span class="product-badge out-of-stock">Out of Stock</span>
+          {% elif product.is_featured %}
+          <span class="product-badge featured">★ Featured</span>
+          {% endif %}
+        </div>
+
+        <div class="product-info">
+          <h3 class="product-name">{{ product.name }}</h3>
+          <p class="product-price">{{ "{:,.0f}".format(product.price) }} VND</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- No Products Message -->
+    {% if not products %}
+    <div class="no-products">
+      <div class="no-products-icon">
+        <i class="fas fa-box-open"></i>
+      </div>
+      <h3>No Products Available</h3>
+      <p>We’re currently updating our product catalog. Please check back soon!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- JavaScript: Sorting & Click Events -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const sortSelect = document.getElementById("sortSelect");
+  const productsGrid = document.getElementById("productsGrid");
+
+  sortSelect.addEventListener("change", function () {
+    const sortBy = this.value;
+    const products = Array.from(productsGrid.children);
+
+    products.sort((a, b) => {
+      switch (sortBy) {
+        case "price-low":
+          return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+        case "price-high":
+          return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+        case "stock-high":
+          return parseInt(b.dataset.stock) - parseInt(a.dataset.stock);
+        case "stock-low":
+          return parseInt(a.dataset.stock) - parseInt(b.dataset.stock);
+        case "date-released":
+          const dateA = a.dataset.dateReleased || a.dataset.createdAt;
+          const dateB = b.dataset.dateReleased || b.dataset.createdAt;
+          if (!dateA && !dateB) return 0;
+          if (!dateA) return 1;
+          if (!dateB) return -1;
+          return new Date(dateB) - new Date(dateA);
+        default:
+          return 0;
+      }
+    });
+
+    productsGrid.innerHTML = "";
+    products.forEach((p) => productsGrid.appendChild(p));
+  });
+
+  // Click card → go to product page
+  document.querySelectorAll(".product-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const url = card.dataset.productUrl;
+      if (url) window.location.href = url;
+    });
+  });
+});
+</script>
+
+<!-- Optional CSS for better UX -->
+<style>
+.products-section { padding: 3rem 1rem; }
+.products-filter {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1.5rem;
+}
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.5rem;
+}
+.product-card {
+  cursor: pointer;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.25s ease;
+  background: #fff;
+}
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+.product-image {
+  position: relative;
+  height: 250px;
+  display: flex; align-items: center; justify-content: center;
+  background-color: #f9f9f9;
+}
+.product-image img {
+  max-width: 100%; max-height: 100%; object-fit: contain;
+}
+.product-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: #ff4081; color: white; font-size: 0.8rem;
+  padding: 4px 8px; border-radius: 6px;
+}
+.product-badge.out-of-stock { background: #999; }
+.product-badge.featured { background: #ff9800; }
+
+.product-info {
+  text-align: center;
+  padding: 0.8rem;
+}
+.product-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+.product-price {
+  color: #ff4081;
+  font-weight: 500;
+}
+
+.no-products {
+  text-align: center;
+  margin-top: 3rem;
+  color: #888;
+}
+.no-products-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+</style>
+{% endblock %}

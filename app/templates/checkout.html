@@ -1,0 +1,293 @@
+{% extends "layout.html" %}
+
+{% block title %}Thanh toán - Popmart{% endblock %}
+
+{% block content %}
+<div class="checkout-page">
+    <div class="container">
+        <h1>Thanh toán đơn hàng</h1>
+
+        <form method="POST" action="{{ url_for('cart.checkout') }}">
+            {{ form.hidden_tag() }} <div class="checkout-layout">
+                <div class="order-summary-section">
+                    <h2>Đơn hàng của bạn</h2>
+                    <div class="order-items">
+                        {% for item in cart_items %}
+                        <div class="order-item">
+                            <div class="item-image">
+                                {% if item.product.images %}
+                                    {% set img_path = item.product.images[0].image_url %}
+                                    {% if not img_path.startswith('http') and not img_path.startswith('img/products/') %}
+                                        {% set img_path = 'img/products/' + img_path.split('/')[-1] %}
+                                    {% endif %}
+                                    <img src="{{ url_for('static', filename=img_path) if not img_path.startswith('http') else img_path }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='img/404.gif') }}" alt="No image">
+                                {% endif %}
+                            </div>
+                            <div class="item-details">
+                                <h4>{{ item.product.name }}</h4>
+                                <p>Số lượng: {{ item.quantity }}</p>
+                                <p class="item-price">{{ "{:,.0f}".format(item.subtotal) }} VND</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="order-totals">
+                        <div class="total-row">
+                            <span>Tạm tính:</span>
+                            <span>{{ "{:,.0f}".format(subtotal) }} VND</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Phí vận chuyển:</span>
+                            <span>{{ "{:,.0f}".format(shipping_fee) }} VND</span>
+                        </div>
+                        <div class="total-row final-total">
+                            <strong>Tổng cộng: {{ "{:,.0f}".format(final_total) }} VND</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkout-form-section">
+                    <div class="form-section">
+                        <h3>Địa chỉ giao hàng</h3>
+                        <div class="form-group">
+                            {{ form.address_choice.label(class="form-label") }}
+                            {{ form.address_choice(class="form-control", id="address-choice") }}
+                        </div>
+                        <div id="new-address-fields" style="display: none;">
+                            <div class="form-group">{{ form.recipient_name.label }} {{ form.recipient_name(class="form-control") }}</div>
+                            <div class="form-group">{{ form.phone_number.label }} {{ form.phone_number(class="form-control") }}</div>
+                            <div class="form-group">{{ form.address.label }} {{ form.address(class="form-control") }}</div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Phương thức thanh toán</h3>
+                        <div class="payment-method-group">
+                             {% for subfield in form.payment_method %}
+                            <div class="payment-method-card">
+                                {{ subfield(id=subfield.id) }} {# Tạo radio button #}
+                                <label for="{{ subfield.id }}">
+                                    {% if subfield.data == 'cod' %}<i class="fas fa-truck"></i>{% else %}<i class="fas fa-credit-card"></i>{% endif %}
+                                    <span>{{ subfield.label.text }}</span> {# Lấy nhãn #}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-group checkbox-group">
+                            {{ form.accept_terms() }}
+                            {{ form.accept_terms.label() }}
+                        </div>
+                         {% if form.accept_terms.errors %}
+                            <span class="error" style="color: red; font-size: 0.9em;">{{ form.accept_terms.errors[0] }}</span>
+                         {% endif %}
+                    </div>
+
+                    <div class="form-section">
+                        {{ form.submit(class="btn-place-order") }}
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<style>
+.checkout-page {
+    padding: 20px 0;
+    background-color: #f8f9fa;
+}
+
+.checkout-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-top: 20px;
+}
+
+.order-summary-section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    height: fit-content;
+}
+
+.discount-group {
+    display: flex;
+    flex-direction: column; /* Xếp các phần tử theo chiều dọc */
+    gap: 8px;               /* Tạo khoảng trống 8px giữa chúng */
+}
+
+.checkout-form-section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.order-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.item-image img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 4px;
+    margin-right: 15px;
+}
+
+.item-details h4 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+}
+
+.item-details p {
+    margin: 0;
+    font-size: 12px;
+    color: #666;
+}
+
+.item-price {
+    font-weight: bold;
+    color: #e74c3c;
+}
+
+.order-totals {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px solid #eee;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.total-row.discount {
+    color: #27ae60;
+}
+
+.final-total {
+    font-size: 18px;
+    padding-top: 10px;
+    border-top: 1px solid #ddd;
+}
+
+.form-section {
+    margin-bottom: 25px;
+}
+
+.form-section h3 {
+    margin-bottom: 15px;
+    color: #333;
+    font-size: 18px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #333;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-apply-discount {
+    margin-left: 10px;
+    padding: 10px 15px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-place-order {
+    width: 100%;
+    padding: 15px;
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-place-order:hover {
+    background: #c0392b;
+}
+
+@media (max-width: 768px) {
+    .checkout-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addressChoice = document.getElementById('address-choice');
+    const newAddressFields = document.getElementById('new-address-fields');
+
+    // Show/hide new address fields based on selection
+    function toggleAddressFields() {
+        if (addressChoice.value === 'new') {
+            newAddressFields.style.display = 'block';
+        } else {
+            newAddressFields.style.display = 'none';
+        }
+    }
+
+    addressChoice.addEventListener('change', toggleAddressFields);
+    toggleAddressFields(); // Initial check
+
+    // Apply discount code
+    document.getElementById('apply-discount').addEventListener('click', function() {
+        const discountCode = document.querySelector('input[name="discount_code"]').value;
+        if (discountCode) {
+            // Submit form to apply discount
+            document.getElementById('checkout-form').submit();
+        }
+    });
+});
+</script>
+{% endblock %}
